@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Trade — Demo Trading Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Subtle scrollbar styling for tables and panels */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">
+            OT
+          </div>
+          <h1 class="text-2xl font-bold tracking-tight">Open Trade</h1>
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            DEMO
+          </span>
+        </div>
+        <p class="text-slate-400 text-sm mt-1">Simulated Forex, Crypto &amp; Stocks with $10,000 virtual capital</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="tickBtn"
+          class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"
+        >
+          Tick Prices Now
+        </button>
+        <button
+          id="autoTickBtn"
+          class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/30 transition"
+        >
+          Auto-Tick: ON
+        </button>
+        <button
+          id="resetBtn"
+          class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-rose-600/15 text-rose-300 border border-rose-500/30 hover:bg-rose-600/25 transition"
+        >
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Portfolio Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400 uppercase tracking-wider">Available Cash</p>
+        <p id="cashEl" class="text-xl sm:text-2xl font-bold mt-1 font-mono">$10,000.00</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400 uppercase tracking-wider">Total Equity</p>
+        <p id="equityEl" class="text-xl sm:text-2xl font-bold mt-1 font-mono">$10,000.00</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400 uppercase tracking-wider">Unrealized P&amp;L</p>
+        <p id="unrealizedEl" class="text-xl sm:text-2xl font-bold mt-1 font-mono text-slate-300">$0.00</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400 uppercase tracking-wider">Realized P&amp;L</p>
+        <p id="realizedEl" class="text-xl sm:text-2xl font-bold mt-1 font-mono text-slate-300">$0.00</p>
+      </div>
+    </section>
+
+    <!-- Main Grid: Market Watch + Order Ticket -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Live Market Prices -->
+      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold">Live Markets</h2>
+          <span id="lastUpdateEl" class="text-xs text-slate-500">Updated just now</span>
+        </div>
+        <div id="marketsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Filled by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Order Ticket -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <h2 class="text-base font-semibold">Place Order</h2>
+
+        <!-- Feedback banner (replaces alert) -->
+        <div id="toastEl" class="hidden text-xs px-3 py-2 rounded-lg border"></div>
+
+        <div>
+          <label for="symbolSelect" class="block text-xs text-slate-400 mb-1">Market</label>
+          <select
+            id="symbolSelect"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"
+          >
+            <option value="EUR/USD">EUR/USD</option>
+            <option value="BTC/USD">BTC/USD</option>
+            <option value="AAPL">AAPL</option>
+            <option value="GBP/USD">GBP/USD</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="amountInput" class="block text-xs text-slate-400 mb-1">Amount (USD)</label>
+            <input
+              id="amountInput"
+              type="number"
+              min="10"
+              step="10"
+              value="500"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label for="leverageSelect" class="block text-xs text-slate-400 mb-1">Leverage</label>
+            <select
+              id="leverageSelect"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-500"
+            >
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+              <option value="5">5x</option>
+              <option value="10">10x</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button
+            id="buyBtn"
+            class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition"
+          >
+            BUY
+          </button>
+          <button
+            id="sellBtn"
+            class="w-full py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm transition"
+          >
+            SELL
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open Positions Table -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-semibold">Open Positions</h2>
+        <span id="openCountEl" class="text-xs text-slate-400">0 open</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="text-xs text-slate-400 uppercase border-b border-slate-800">
+            <tr>
+              <th class="py-2 pr-4">Symbol</th>
+              <th class="py-2 pr-4">Side</th>
+              <th class="py-2 pr-4">Margin</th>
+              <th class="py-2 pr-4">Lev</th>
+              <th class="py-2 pr-4">Entry</th>
+              <th class="py-2 pr-4">Current</th>
+              <th class="py-2 pr-4">Unrealized P&amp;L</th>
+              <th class="py-2 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="positionsBody" class="divide-y divide-slate-800/70">
+            <tr>
+              <td colspan="8" class="py-6 text-center text-slate-500 text-sm">No open positions yet. Place a BUY or SELL order above.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Closed Trade History -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-semibold">Trade History</h2>
+        <span id="historyCountEl" class="text-xs text-slate-400">0 closed</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="text-xs text-slate-400 uppercase border-b border-slate-800">
+            <tr>
+              <th class="py-2 pr-4">Symbol</th>
+              <th class="py-2 pr-4">Side</th>
+              <th class="py-2 pr-4">Entry</th>
+              <th class="py-2 pr-4">Exit</th>
+              <th class="py-2 pr-4">Realized P&amp;L</th>
+              <th class="py-2 text-right">Closed At</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody" class="divide-y divide-slate-800/70">
+            <tr>
+              <td colspan="6" class="py-6 text-center text-slate-500 text-sm">No closed trades yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Initial simulated market state mirroring open_trade_engine.py
+    const INITIAL_BALANCE = 10000.0;
+    const INITIAL_PRICES = {
+      "EUR/USD": 1.0850,
+      "BTC/USD": 95000.00,
+      "AAPL": 225.00,
+      "GBP/USD": 1.2650,
+    };
+
+    const state = {
+      cash: INITIAL_BALANCE,
+      realizedPnl: 0,
+      prices: { ...INITIAL_PRICES },
+      prevPrices: { ...INITIAL_PRICES },
+      positions: [],
+      history: [],
+      autoTick: true,
+    };
+
+    // Format USD values cleanly
+    function fmtUsd(value) {
+      const sign = value < 0 ? "-" : "";
+      return `${sign}$${Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    // Format market price with appropriate decimal places
+    function fmtPrice(symbol, price) {
+      const decimals = symbol.includes("/") && !symbol.startsWith("BTC") ? 4 : 2;
+      return price.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    // Display inline feedback message instead of browser alert()
+    function showToast(message, type = "info") {
+      const el = document.getElementById("toastEl");
+      const styles = {
+        success: "bg-emerald-500/15 border-emerald-500/40 text-emerald-300",
+        error: "bg-rose-500/15 border-rose-500/40 text-rose-300",
+        info: "bg-slate-800 border-slate-700 text-slate-200",
+      };
+      el.className = `text-xs px-3 py-2 rounded-lg border ${styles[type] || styles.info}`;
+      el.textContent = message;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    // Calculate unrealized P&L for a position
+    function calcUnrealized(pos) {
+      const current = state.prices[pos.symbol];
+      const units = (pos.amount * pos.leverage) / pos.entryPrice;
+      return pos.side === "BUY"
+        ? (current - pos.entryPrice) * units
+        : (pos.entryPrice - current) * units;
+    }
+
+    // Simulate a realistic small price tick across all symbols
+    function tickPrices() {
+      state.prevPrices = { ...state.prices };
+      for (const symbol of Object.keys(state.prices)) {
+        const vol = symbol.startsWith("BTC") ? 0.004 : 0.0015;
+        const pctChange = (Math.random() * 2 - 1) * vol;
+        const decimals = symbol.includes("/") && !symbol.startsWith("BTC") ? 4 : 2;
+        state.prices[symbol] = Number(Math.max(0.0001, state.prices[symbol] * (1 + pctChange)).toFixed(decimals));
+      }
+      document.getElementById("lastUpdateEl").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+      render();
+    }
+
+    // Open a new demo position
+    function openPosition(side) {
+      try {
+        const symbol = document.getElementById("symbolSelect").value;
+        const amount = parseFloat(document.getElementById("amountInput").value);
+        const leverage = parseFloat(document.getElementById("leverageSelect").value);
+
+        if (isNaN(amount) || amount <= 0) {
+          throw new Error("Enter a valid USD amount greater than 0.");
+        }
+        if (amount > state.cash) {
+          throw new Error(`Insufficient cash. Available: ${fmtUsd(state.cash)}`);
+        }
+
+        state.cash -= amount;
+        state.positions.unshift({
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+          symbol,
+          side,
+          amount,
+          leverage,
+          entryPrice: state.prices[symbol],
+          openedAt: new Date().toLocaleTimeString(),
+        });
+
+        showToast(`${side} ${symbol} opened (${fmtUsd(amount)} @ ${leverage}x)`, "success");
+        render();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // Close an open position and realize its P&L
+    function closePosition(id) {
+      const idx = state.positions.findIndex((p) => p.id === id);
+      if (idx === -1) return;
+
+      const pos = state.positions[idx];
+      const pnl = calcUnrealized(pos);
+      const exitPrice = state.prices[pos.symbol];
+
+      state.cash += pos.amount + pnl;
+      state.realizedPnl += pnl;
+      state.positions.splice(idx, 1);
+
+      state.history.unshift({
+        symbol: pos.symbol,
+        side: pos.side,
+        entryPrice: pos.entryPrice,
+        exitPrice,
+        pnl,
+        closedAt: new Date().toLocaleTimeString(),
+      });
+
+      showToast(`Closed ${pos.side} ${pos.symbol}: ${pnl >= 0 ? "+" : ""}${fmtUsd(pnl)}`, pnl >= 0 ? "success" : "error");
+      render();
+    }
+
+    // Reset account to $10,000 demo start
+    function resetDemo() {
+      state.cash = INITIAL_BALANCE;
+      state.realizedPnl = 0;
+      state.prices = { ...INITIAL_PRICES };
+      state.prevPrices = { ...INITIAL_PRICES };
+      state.positions = [];
+      state.history = [];
+      showToast("Demo account reset to $10,000.00", "info");
+      render();
+    }
+
+    // Render all UI sections
+    function render() {
+      const totalUnrealized = state.positions.reduce((sum, p) => sum + calcUnrealized(p), 0);
+      const marginInUse = state.positions.reduce((sum, p) => sum + p.amount, 0);
+      const equity = state.cash + marginInUse + totalUnrealized;
+
+      document.getElementById("cashEl").textContent = fmtUsd(state.cash);
+      document.getElementById("equityEl").textContent = fmtUsd(equity);
+
+      const unrealEl = document.getElementById("unrealizedEl");
+      unrealEl.textContent = `${totalUnrealized > 0 ? "+" : ""}${fmtUsd(totalUnrealized)}`;
+      unrealEl.className = `text-xl sm:text-2xl font-bold mt-1 font-mono ${
+        totalUnrealized > 0 ? "text-emerald-400" : totalUnrealized < 0 ? "text-rose-400" : "text-slate-300"
+      }`;
+
+      const realEl = document.getElementById("realizedEl");
+      realEl.textContent = `${state.realizedPnl > 0 ? "+" : ""}${fmtUsd(state.realizedPnl)}`;
+      realEl.className = `text-xl sm:text-2xl font-bold mt-1 font-mono ${
+        state.realizedPnl > 0 ? "text-emerald-400" : state.realizedPnl < 0 ? "text-rose-400" : "text-slate-300"
+      }`;
+
+      // Render market cards
+      const marketsGrid = document.getElementById("marketsGrid");
+      marketsGrid.innerHTML = Object.entries(state.prices)
+        .map(([symbol, price]) => {
+          const prev = state.prevPrices[symbol];
+          const diff = price - prev;
+          const up = diff >= 0;
+          const badgeClass = diff === 0
+            ? "text-slate-400"
+            : up ? "text-emerald-400" : "text-rose-400";
+          const arrow = diff === 0 ? "—" : up ? "▲" : "▼";
+
+          return `
+            <button
+              type="button"
+              onclick="document.getElementById('symbolSelect').value='${symbol}'"
+              class="text-left bg-slate-950 hover:bg-slate-800/80 border border-slate-800 rounded-lg p-3.5 transition flex items-center justify-between"
+            >
+              <div>
+                <p class="font-semibold text-sm">${symbol}</p>
+                <p class="text-xs text-slate-500">Tap to select</p>
+              </div>
+              <div class="text-right">
+                <p class="font-mono font-bold text-base">${fmtPrice(symbol, price)}</p>
+                <p class="text-xs font-mono ${badgeClass}">${arrow} ${fmtPrice(symbol, Math.abs(diff))}</p>
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+
+      // Render open positions
+      document.getElementById("openCountEl").textContent = `${state.positions.length} open`;
+      const posBody = document.getElementById("positionsBody");
+      if (state.positions.length === 0) {
+        posBody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500 text-sm">No open positions yet. Place a BUY or SELL order above.</td></tr>`;
+      } else {
+        posBody.innerHTML = state.positions
+          .map((pos) => {
+            const pnl = calcUnrealized(pos);
+            const pnlColor = pnl > 0 ? "text-emerald-400" : pnl < 0 ? "text-rose-400" : "text-slate-300";
+            const sideColor = pos.side === "BUY" ? "text-emerald-400 bg-emerald-500/10" : "text-rose-400 bg-rose-500/10";
+            return `
+              <tr class="hover:bg-slate-800/40">
+                <td class="py-2.5 pr-4 font-medium">${pos.symbol}</td>
+                <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded text-xs font-semibold ${sideColor}">${pos.side}</span></td>
+                <td class="py-2.5 pr-4 font-mono">${fmtUsd(pos.amount)}</td>
+                <td class="py-2.5 pr-4 font-mono">${pos.leverage}x</td>
+                <td class="py-2.5 pr-4 font-mono">${fmtPrice(pos.symbol, pos.entryPrice)}</td>
+                <td class="py-2.5 pr-4 font-mono">${fmtPrice(pos.symbol, state.prices[pos.symbol])}</td>
+                <td class="py-2.5 pr-4 font-mono font-semibold ${pnlColor}">${pnl > 0 ? "+" : ""}${fmtUsd(pnl)}</td>
+                <td class="py-2.5 text-right">
+                  <button
+                    onclick="closePosition('${pos.id}')"
+                    class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"
+                  >
+                    Close
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      // Render history
+      document.getElementById("historyCountEl").textContent = `${state.history.length} closed`;
+      const histBody = document.getElementById("historyBody");
+      if (state.history.length === 0) {
+        histBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500 text-sm">No closed trades yet.</td></tr>`;
+      } else {
+        histBody.innerHTML = state.history
+          .map((t) => {
+            const pnlColor = t.pnl > 0 ? "text-emerald-400" : t.pnl < 0 ? "text-rose-400" : "text-slate-300";
+            return `
+              <tr class="hover:bg-slate-800/40">
+                <td class="py-2.5 pr-4 font-medium">${t.symbol}</td>
+                <td class="py-2.5 pr-4 text-xs font-semibold ${t.side === "BUY" ? "text-emerald-400" : "text-rose-400"}">${t.side}</td>
+                <td class="py-2.5 pr-4 font-mono">${fmtPrice(t.symbol, t.entryPrice)}</td>
+                <td class="py-2.5 pr-4 font-mono">${fmtPrice(t.symbol, t.exitPrice)}</td>
+                <td class="py-2.5 pr-4 font-mono font-semibold ${pnlColor}">${t.pnl > 0 ? "+" : ""}${fmtUsd(t.pnl)}</td>
+                <td class="py-2.5 text-right text-slate-400 text-xs">${t.closedAt}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    // Event bindings
+    document.getElementById("buyBtn").addEventListener("click", () => openPosition("BUY"));
+    document.getElementById("sellBtn").addEventListener("click", () => openPosition("SELL"));
+    document.getElementById("tickBtn").addEventListener("click", tickPrices);
+    document.getElementById("resetBtn").addEventListener("click", resetDemo);
+
+    const autoTickBtn = document.getElementById("autoTickBtn");
+    autoTickBtn.addEventListener("click", () => {
+      state.autoTick = !state.autoTick;
+      autoTickBtn.textContent = `Auto-Tick: ${state.autoTick ? "ON" : "OFF"}`;
+      autoTickBtn.className = state.autoTick
+        ? "px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/30 transition"
+        : "px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition";
+    });
+
+    // Background price ticker every 2.5 seconds
+    setInterval(() => {
+      if (state.autoTick) tickPrices();
+    }, 2500);
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
